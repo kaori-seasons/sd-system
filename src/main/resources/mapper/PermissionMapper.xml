@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.PermissionMapper">
+    <resultMap id="BaseResultMap" type="com.sd.entity.Permission">
+        <id property="id" column="id" />
+        <result property="permissionCode" column="permission_code" />
+        <result property="permissionName" column="permission_name" />
+        <result property="module" column="module" />
+        <result property="description" column="description" />
+        <result property="status" column="status" />
+        <result property="createdTime" column="created_time" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM permissions WHERE status = 1 ORDER BY module, permission_code
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap" parameterType="long">
+        SELECT * FROM permissions WHERE id = #{id} AND status = 1
+    </select>
+
+    <select id="selectByRoleId" resultMap="BaseResultMap" parameterType="long">
+        SELECT p.* FROM permissions p
+        INNER JOIN role_permissions rp ON p.id = rp.permission_id
+        WHERE rp.role_id = #{roleId} AND p.status = 1
+        ORDER BY p.module, p.permission_code
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap" parameterType="long">
+        SELECT DISTINCT p.* FROM permissions p
+        INNER JOIN role_permissions rp ON p.id = rp.permission_id
+        INNER JOIN user_roles ur ON rp.role_id = ur.role_id
+        WHERE ur.user_id = #{userId} AND p.status = 1
+        ORDER BY p.module, p.permission_code
+    </select>
+
+    <select id="selectPermissionCodesByUserId" resultType="string" parameterType="long">
+        SELECT DISTINCT p.permission_code FROM permissions p
+        INNER JOIN role_permissions rp ON p.id = rp.permission_id
+        INNER JOIN user_roles ur ON rp.role_id = ur.role_id
+        WHERE ur.user_id = #{userId} AND p.status = 1
+    </select>
+    
+
+
+    <insert id="insert" parameterType="com.sd.entity.Permission" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO permissions (permission_code, permission_name, module, description, status, created_time, updated_time)
+        VALUES (#{permissionCode}, #{permissionName}, #{module}, #{description}, #{status}, #{createdTime}, #{updatedTime})
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Permission">
+        UPDATE permissions
+        SET permission_code=#{permissionCode}, permission_name=#{permissionName}, module=#{module}, 
+            description=#{description}, status=#{status}, updated_time=#{updatedTime}
+        WHERE id=#{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM permissions WHERE id=#{id}
+    </delete>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT * FROM permissions
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (permission_code LIKE CONCAT('%', #{keyword}, '%') OR permission_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="module != null and module != ''">
+                AND module = #{module}
+            </if>
+        </where>
+        ORDER BY module, permission_code
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*) FROM permissions
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (permission_code LIKE CONCAT('%', #{keyword}, '%') OR permission_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="module != null and module != ''">
+                AND module = #{module}
+            </if>
+        </where>
+    </select>
+    
+
+</mapper> 

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.InventoryMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Inventory">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="BIGINT"/>
+        <result column="quantity" property="quantity" jdbcType="INTEGER"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <association property="product" javaType="com.sd.entity.Product">
+            <id column="p_id" property="id" jdbcType="BIGINT"/>
+            <result column="p_product_code" property="productCode" jdbcType="VARCHAR"/>
+            <result column="p_product_name" property="productName" jdbcType="VARCHAR"/>
+            <result column="p_unit" property="unit" jdbcType="VARCHAR"/>
+            <result column="p_price" property="price" jdbcType="DECIMAL"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        i.id, i.product_id, i.quantity, i.created_time, i.updated_time
+    </sql>
+
+    <sql id="Product_Column_List">
+        p.id as p_id, p.product_code as p_product_code, p.product_name as p_product_name, 
+        p.unit as p_unit, p.price as p_price
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM inventory i
+        LEFT JOIN products p ON i.product_id = p.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (p.product_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR p.product_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY i.updated_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM inventory i
+        LEFT JOIN products p ON i.product_id = p.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (p.product_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR p.product_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByProductId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inventory i
+        WHERE i.product_id = #{productId}
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM inventory i
+        LEFT JOIN products p ON i.product_id = p.id
+        WHERE i.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Inventory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO inventory (product_id, quantity) VALUES (#{productId}, #{quantity})
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Inventory">
+        UPDATE inventory
+        SET quantity = #{quantity},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateQuantity">
+        UPDATE inventory
+        SET quantity = #{quantity},
+            updated_time = NOW()
+        WHERE product_id = #{productId}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM inventory WHERE id = #{id}
+    </delete>
+
+    <select id="selectLowStockCount" resultType="long">
+        SELECT COUNT(*)
+        FROM inventory
+        WHERE quantity &lt;= #{minQuantity}
+    </select>
+
+    <select id="selectTotalInventoryValue" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(i.quantity * p.price), 0)
+        FROM inventory i
+        INNER JOIN products p ON i.product_id = p.id
+    </select>
+
+</mapper> 

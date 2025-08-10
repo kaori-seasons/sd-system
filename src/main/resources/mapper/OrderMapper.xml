@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Order">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="order_code" property="orderCode" jdbcType="VARCHAR"/>
+        <result column="quotation_id" property="quotationId" jdbcType="BIGINT"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="contact_id" property="contactId" jdbcType="BIGINT"/>
+        <result column="order_date" property="orderDate" jdbcType="DATE"/>
+        <result column="delivery_date" property="deliveryDate" jdbcType="DATE"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="total_amount" property="totalAmount" jdbcType="DECIMAL"/>
+        <result column="payment_terms" property="paymentTerms" jdbcType="VARCHAR"/>
+        <result column="delivery_terms" property="deliveryTerms" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <association property="customer" javaType="com.sd.entity.Customer">
+            <id column="c_id" property="id" jdbcType="BIGINT"/>
+            <result column="c_customer_name" property="customerName" jdbcType="VARCHAR"/>
+            <result column="c_company_name" property="companyName" jdbcType="VARCHAR"/>
+        </association>
+        <association property="contact" javaType="com.sd.entity.Contact">
+            <id column="ct_id" property="id" jdbcType="BIGINT"/>
+            <result column="ct_contact_name" property="contactName" jdbcType="VARCHAR"/>
+            <result column="ct_phone" property="phone" jdbcType="VARCHAR"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        o.id, o.order_code, o.quotation_id, o.customer_id, o.contact_id, o.order_date, 
+        o.delivery_date, o.status, o.total_amount, o.payment_terms, o.delivery_terms, 
+        o.remarks, o.created_time, o.updated_time
+    </sql>
+
+    <sql id="Customer_Column_List">
+        c.id as c_id, c.customer_name as c_customer_name, c.company_name as c_company_name
+    </sql>
+
+    <sql id="Contact_Column_List">
+        ct.id as ct_id, ct.contact_name as ct_contact_name, ct.phone as ct_phone
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM orders o
+        LEFT JOIN customers c ON o.customer_id = c.id
+        LEFT JOIN contacts ct ON o.contact_id = ct.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND o.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND o.customer_id = #{customerId}
+            </if>
+        </where>
+        ORDER BY o.created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        LEFT JOIN customers c ON o.customer_id = c.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND o.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND o.customer_id = #{customerId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM orders o
+        LEFT JOIN customers c ON o.customer_id = c.id
+        LEFT JOIN contacts ct ON o.contact_id = ct.id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="selectByOrderCode" parameterType="string" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM orders o
+        WHERE o.order_code = #{orderCode}
+    </select>
+
+    <select id="selectByCustomerId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM orders o
+        WHERE o.customer_id = #{customerId}
+        ORDER BY o.created_time DESC
+    </select>
+
+    <select id="selectByQuotationId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM orders o
+        WHERE o.quotation_id = #{quotationId}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Order" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO orders (
+            order_code, quotation_id, customer_id, contact_id, order_date, delivery_date, 
+            status, total_amount, payment_terms, delivery_terms, remarks
+        ) VALUES (
+            #{orderCode}, #{quotationId}, #{customerId}, #{contactId}, #{orderDate}, #{deliveryDate}, 
+            #{status}, #{totalAmount}, #{paymentTerms}, #{deliveryTerms}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Order">
+        UPDATE orders
+        SET quotation_id = #{quotationId},
+            customer_id = #{customerId},
+            contact_id = #{contactId},
+            order_date = #{orderDate},
+            delivery_date = #{deliveryDate},
+            status = #{status},
+            total_amount = #{totalAmount},
+            payment_terms = #{paymentTerms},
+            delivery_terms = #{deliveryTerms},
+            remarks = #{remarks},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE orders
+        SET status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM orders WHERE id = #{id}
+    </delete>
+
+</mapper> 

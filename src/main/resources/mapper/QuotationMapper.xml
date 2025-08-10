@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.QuotationMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Quotation">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="quotation_code" property="quotationCode" jdbcType="VARCHAR"/>
+        <result column="inquiry_id" property="inquiryId" jdbcType="BIGINT"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="contact_id" property="contactId" jdbcType="BIGINT"/>
+        <result column="quotation_date" property="quotationDate" jdbcType="DATE"/>
+        <result column="valid_until" property="validUntil" jdbcType="DATE"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="total_amount" property="totalAmount" jdbcType="DECIMAL"/>
+        <result column="discount_rate" property="discountRate" jdbcType="DECIMAL"/>
+        <result column="final_amount" property="finalAmount" jdbcType="DECIMAL"/>
+        <result column="payment_terms" property="paymentTerms" jdbcType="VARCHAR"/>
+        <result column="delivery_terms" property="deliveryTerms" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <association property="customer" javaType="com.sd.entity.Customer">
+            <id column="customer_id" property="id"/>
+            <result column="customer_name" property="customerName"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        q.id, q.quotation_code, q.inquiry_id, q.customer_id, q.contact_id, q.quotation_date, 
+        q.valid_until, q.status, q.total_amount, q.discount_rate, q.final_amount, 
+        q.payment_terms, q.delivery_terms, q.remarks, q.created_time, q.updated_time
+    </sql>
+
+    <sql id="Customer_Column_List">
+        c.id as c_id, c.customer_name as c_customer_name, c.company_name as c_company_name
+    </sql>
+
+    <sql id="Contact_Column_List">
+        ct.id as ct_id, ct.contact_name as ct_contact_name, ct.phone as ct_phone
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM quotations q
+        LEFT JOIN customers c ON q.customer_id = c.id
+        LEFT JOIN contacts ct ON q.contact_id = ct.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (q.quotation_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND q.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND q.customer_id = #{customerId}
+            </if>
+        </where>
+        ORDER BY q.created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM quotations q
+        LEFT JOIN customers c ON q.customer_id = c.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (q.quotation_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND q.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND q.customer_id = #{customerId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM quotations q
+        LEFT JOIN customers c ON q.customer_id = c.id
+        LEFT JOIN contacts ct ON q.contact_id = ct.id
+        WHERE q.id = #{id}
+    </select>
+
+    <select id="selectByQuotationCode" parameterType="string" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM quotations q
+        WHERE q.quotation_code = #{quotationCode}
+    </select>
+
+    <select id="selectByCustomerId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM quotations q
+        WHERE q.customer_id = #{customerId}
+        ORDER BY q.created_time DESC
+    </select>
+
+    <select id="selectByInquiryId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM quotations q
+        WHERE q.inquiry_id = #{inquiryId}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Quotation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO quotations (
+            quotation_code, inquiry_id, customer_id, contact_id, quotation_date, valid_until, 
+            status, total_amount, discount_rate, final_amount, 
+            payment_terms, delivery_terms, remarks
+        ) VALUES (
+            #{quotationCode}, #{inquiryId}, #{customerId}, #{contactId}, #{quotationDate}, #{validUntil}, 
+            #{status}, #{totalAmount}, #{discountRate}, #{finalAmount}, 
+            #{paymentTerms}, #{deliveryTerms}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Quotation">
+        UPDATE quotations
+        SET inquiry_id = #{inquiryId},
+            customer_id = #{customerId},
+            contact_id = #{contactId},
+            quotation_date = #{quotationDate},
+            valid_until = #{validUntil},
+            status = #{status},
+            total_amount = #{totalAmount},
+            discount_rate = #{discountRate},
+            final_amount = #{finalAmount},
+            payment_terms = #{paymentTerms},
+            delivery_terms = #{deliveryTerms},
+            remarks = #{remarks},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE quotations
+        SET status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM quotations WHERE id = #{id}
+    </delete>
+
+</mapper> 

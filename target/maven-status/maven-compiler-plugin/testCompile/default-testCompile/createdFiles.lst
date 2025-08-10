@@ -1,0 +1,10 @@
+com/sd/service/InvoiceServiceTest.class
+com/sd/service/CustomerServiceTest.class
+com/sd/payment/PaymentStrategyFactoryTest.class
+com/sd/service/SupplierServiceTest.class
+com/sd/integration/BusinessFlowIntegrationTest.class
+com/sd/integration/CustomerBusinessFlowTest.class
+com/sd/integration/SupplierBusinessFlowTest.class
+com/sd/payment/PaymentStrategyTest.class
+com/sd/controller/PaymentControllerTest.class
+com/sd/controller/InvoiceControllerTest.class

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.InquiryItemMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.InquiryItem">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="inquiry_id" property="inquiryId" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="BIGINT"/>
+        <result column="quantity" property="quantity" jdbcType="INTEGER"/>
+        <result column="unit_price" property="unitPrice" jdbcType="DECIMAL"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <association property="product" javaType="com.sd.entity.Product">
+            <id column="p_id" property="id" jdbcType="BIGINT"/>
+            <result column="p_product_code" property="productCode" jdbcType="VARCHAR"/>
+            <result column="p_product_name" property="productName" jdbcType="VARCHAR"/>
+            <result column="p_unit" property="unit" jdbcType="VARCHAR"/>
+            <result column="p_price" property="price" jdbcType="DECIMAL"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        ii.id, ii.inquiry_id, ii.product_id, ii.quantity, ii.unit_price, 
+        ii.remarks, ii.created_time
+    </sql>
+
+    <sql id="Product_Column_List">
+        p.id as p_id, p.product_code as p_product_code, p.product_name as p_product_name, 
+        p.unit as p_unit, p.price as p_price
+    </sql>
+
+    <select id="selectByInquiryId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM inquiry_items ii
+        LEFT JOIN products p ON ii.product_id = p.id
+        WHERE ii.inquiry_id = #{inquiryId}
+        ORDER BY ii.created_time
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM inquiry_items ii
+        LEFT JOIN products p ON ii.product_id = p.id
+        WHERE ii.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.InquiryItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO inquiry_items (
+            inquiry_id, product_id, quantity, unit_price, remarks
+        ) VALUES (
+            #{inquiryId}, #{productId}, #{quantity}, #{unitPrice}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.InquiryItem">
+        UPDATE inquiry_items
+        SET product_id = #{productId},
+            quantity = #{quantity},
+            unit_price = #{unitPrice},
+            remarks = #{remarks}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM inquiry_items WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByInquiryId" parameterType="long">
+        DELETE FROM inquiry_items WHERE inquiry_id = #{inquiryId}
+    </delete>
+
+</mapper> 

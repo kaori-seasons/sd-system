@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.CustomerMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Customer">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="customer_code" property="customerCode" jdbcType="VARCHAR"/>
+        <result column="customer_name" property="customerName" jdbcType="VARCHAR"/>
+        <result column="company_name" property="companyName" jdbcType="VARCHAR"/>
+        <result column="address" property="address" jdbcType="VARCHAR"/>
+        <result column="phone" property="phone" jdbcType="VARCHAR"/>
+        <result column="email" property="email" jdbcType="VARCHAR"/>
+        <result column="tax_number" property="taxNumber" jdbcType="VARCHAR"/>
+        <result column="bank_account" property="bankAccount" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, customer_code, customer_name, company_name, address, phone, email, 
+        tax_number, bank_account, status, created_time, updated_time
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM customers
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (customer_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR customer_code LIKE CONCAT('%', #{keyword}, '%')
+                OR company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM customers
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (customer_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR customer_code LIKE CONCAT('%', #{keyword}, '%')
+                OR company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM customers
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByCustomerCode" parameterType="string" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM customers
+        WHERE customer_code = #{customerCode}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM customers
+        WHERE status = 1
+        ORDER BY customer_name
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Customer" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO customers (
+            customer_code, customer_name, company_name, address, phone, email, 
+            tax_number, bank_account, status
+        ) VALUES (
+            #{customerCode}, #{customerName}, #{companyName}, #{address}, #{phone}, #{email}, 
+            #{taxNumber}, #{bankAccount}, #{status}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Customer">
+        UPDATE customers
+        SET customer_name = #{customerName},
+            company_name = #{companyName},
+            address = #{address},
+            phone = #{phone},
+            email = #{email},
+            tax_number = #{taxNumber},
+            bank_account = #{bankAccount},
+            status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM customers WHERE id = #{id}
+    </delete>
+
+    <select id="selectActiveCustomerCount" resultType="long">
+        SELECT COUNT(DISTINCT c.id)
+        FROM customers c
+        WHERE EXISTS (
+            SELECT 1 FROM inquiries i WHERE i.customer_id = c.id
+        ) OR EXISTS (
+            SELECT 1 FROM quotations q WHERE q.customer_id = c.id
+        )
+    </select>
+
+    <select id="selectNewCustomerCount" resultType="long">
+        <![CDATA[
+        SELECT COUNT(*)
+        FROM customers
+        WHERE created_time >= #{startDate} AND created_time <= #{endDate}
+        ]]>
+    </select>
+
+</mapper> 

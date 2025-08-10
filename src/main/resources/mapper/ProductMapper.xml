@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.ProductMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Product">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="product_code" property="productCode" jdbcType="VARCHAR"/>
+        <result column="product_name" property="productName" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="unit" property="unit" jdbcType="VARCHAR"/>
+        <result column="price" property="price" jdbcType="DECIMAL"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, product_code, product_name, description, unit, price, status, 
+        created_time, updated_time
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM products
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (product_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR product_code LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM products
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (product_name LIKE CONCAT('%', #{keyword}, '%') 
+                OR product_code LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM products
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByProductCode" parameterType="string" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM products
+        WHERE product_code = #{productCode}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM products
+        WHERE status = 1
+        ORDER BY product_name
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Product" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO products (
+            product_code, product_name, description, unit, price, status
+        ) VALUES (
+            #{productCode}, #{productName}, #{description}, #{unit}, #{price}, #{status}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Product">
+        UPDATE products
+        SET product_name = #{productName},
+            description = #{description},
+            unit = #{unit},
+            price = #{price},
+            status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM products WHERE id = #{id}
+    </delete>
+
+    <select id="selectStockProductCount" resultType="long">
+        SELECT COUNT(*)
+        FROM products p
+        INNER JOIN inventory i ON p.id = i.product_id
+        WHERE i.quantity > 0
+    </select>
+
+    <select id="selectHotProductCount" resultType="long">
+        SELECT COUNT(*)
+        FROM (
+            SELECT p.id, 
+                   (COUNT(DISTINCT ii.inquiry_id) + COUNT(DISTINCT qi.quotation_id)) as usage_count
+            FROM products p
+            LEFT JOIN inquiry_items ii ON p.id = ii.product_id
+            LEFT JOIN quotation_items qi ON p.id = qi.product_id
+            GROUP BY p.id
+            HAVING usage_count > 0
+        ) hot_products
+    </select>
+
+</mapper> 

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.DeliveryItemMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.DeliveryItem">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="delivery_id" property="deliveryId" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="BIGINT"/>
+        <result column="quantity" property="quantity" jdbcType="INTEGER"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <association property="product" javaType="com.sd.entity.Product">
+            <id column="p_id" property="id" jdbcType="BIGINT"/>
+            <result column="p_product_code" property="productCode" jdbcType="VARCHAR"/>
+            <result column="p_product_name" property="productName" jdbcType="VARCHAR"/>
+            <result column="p_unit" property="unit" jdbcType="VARCHAR"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        di.id, di.delivery_id, di.product_id, di.quantity, di.remarks, di.created_time
+    </sql>
+
+    <sql id="Product_Column_List">
+        p.id as p_id, p.product_code as p_product_code, p.product_name as p_product_name, 
+        p.unit as p_unit
+    </sql>
+
+    <select id="selectByDeliveryId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM delivery_items di
+        LEFT JOIN products p ON di.product_id = p.id
+        WHERE di.delivery_id = #{deliveryId}
+        ORDER BY di.created_time
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM delivery_items di
+        LEFT JOIN products p ON di.product_id = p.id
+        WHERE di.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.DeliveryItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO delivery_items (
+            delivery_id, product_id, quantity, remarks
+        ) VALUES (
+            #{deliveryId}, #{productId}, #{quantity}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.DeliveryItem">
+        UPDATE delivery_items
+        SET product_id = #{productId},
+            quantity = #{quantity},
+            remarks = #{remarks}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM delivery_items WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByDeliveryId" parameterType="long">
+        DELETE FROM delivery_items WHERE delivery_id = #{deliveryId}
+    </delete>
+
+</mapper> 

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.PaymentMapper">
+    <resultMap id="BaseResultMap" type="com.sd.entity.Payment">
+        <id property="id" column="id" />
+        <result property="paymentCode" column="payment_code" />
+        <result property="invoiceId" column="invoice_id" />
+        <result property="customerId" column="customer_id" />
+        <result property="customerName" column="customer_name" />
+        <result property="amount" column="amount" />
+        <result property="paymentMethod" column="payment_method" />
+        <result property="paymentStatus" column="payment_status" />
+        <result property="transactionId" column="transaction_id" />
+        <result property="paymentTime" column="payment_time" />
+        <result property="callbackData" column="callback_data" />
+        <result property="remarks" column="remarks" />
+        <result property="createdTime" column="created_time" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <resultMap id="PaymentWithInvoiceMap" type="com.sd.entity.Payment" extends="BaseResultMap">
+        <association property="invoice" javaType="com.sd.entity.Invoice">
+            <id property="id" column="invoice_id" />
+            <result property="invoiceCode" column="invoice_code" />
+            <result property="finalAmount" column="invoice_final_amount" />
+        </association>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.sd.entity.Payment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payments (payment_code, invoice_id, customer_id, customer_name, amount, payment_method, payment_status, transaction_id, payment_time, callback_data, remarks)
+        VALUES (#{paymentCode}, #{invoiceId}, #{customerId}, #{customerName}, #{amount}, #{paymentMethod}, #{paymentStatus}, #{transactionId}, #{paymentTime}, #{callbackData}, #{remarks})
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Payment">
+        UPDATE payments
+        SET payment_code=#{paymentCode}, invoice_id=#{invoiceId}, customer_id=#{customerId}, customer_name=#{customerName}, amount=#{amount}, payment_method=#{paymentMethod}, payment_status=#{paymentStatus}, transaction_id=#{transactionId}, payment_time=#{paymentTime}, callback_data=#{callbackData}, remarks=#{remarks}, updated_time=NOW()
+        WHERE id=#{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM payments WHERE id=#{id}
+    </delete>
+
+    <select id="selectById" resultMap="PaymentWithInvoiceMap" parameterType="long">
+        SELECT p.*, i.invoice_code, i.final_amount as invoice_final_amount
+        FROM payments p
+        LEFT JOIN invoices i ON p.invoice_id = i.id
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="selectByTransactionId" resultMap="PaymentWithInvoiceMap" parameterType="string">
+        SELECT p.*, i.invoice_code, i.final_amount as invoice_final_amount
+        FROM payments p
+        LEFT JOIN invoices i ON p.invoice_id = i.id
+        WHERE p.transaction_id = #{transactionId}
+    </select>
+
+    <select id="selectByPaymentCode" resultMap="PaymentWithInvoiceMap" parameterType="string">
+        SELECT p.*, i.invoice_code, i.final_amount as invoice_final_amount
+        FROM payments p
+        LEFT JOIN invoices i ON p.invoice_id = i.id
+        WHERE p.payment_code = #{paymentCode}
+    </select>
+
+    <select id="selectPage" resultMap="PaymentWithInvoiceMap">
+        SELECT p.*, i.invoice_code, i.final_amount as invoice_final_amount
+        FROM payments p
+        LEFT JOIN invoices i ON p.invoice_id = i.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (p.payment_code LIKE CONCAT('%', #{keyword}, '%') OR p.remarks LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="paymentStatus != null and paymentStatus != ''">
+                AND p.payment_status = #{paymentStatus}
+            </if>
+            <if test="paymentMethod != null and paymentMethod != ''">
+                AND p.payment_method = #{paymentMethod}
+            </if>
+            <if test="customerId != null">
+                AND p.customer_id = #{customerId}
+            </if>
+        </where>
+        ORDER BY p.created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*) FROM payments
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (payment_code LIKE CONCAT('%', #{keyword}, '%') OR remarks LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="paymentStatus != null and paymentStatus != ''">
+                AND payment_status = #{paymentStatus}
+            </if>
+            <if test="paymentMethod != null and paymentMethod != ''">
+                AND payment_method = #{paymentMethod}
+            </if>
+            <if test="customerId != null">
+                AND customer_id = #{customerId}
+            </if>
+        </where>
+    </select>
+</mapper> 

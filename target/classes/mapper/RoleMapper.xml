@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.RoleMapper">
+    <resultMap id="BaseResultMap" type="com.sd.entity.Role">
+        <id property="id" column="id" />
+        <result property="roleCode" column="role_code" />
+        <result property="roleName" column="role_name" />
+        <result property="description" column="description" />
+        <result property="status" column="status" />
+        <result property="createdTime" column="created_time" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <resultMap id="RoleWithPermissionsMap" type="com.sd.entity.Role" extends="BaseResultMap">
+        <collection property="permissions" ofType="com.sd.entity.Permission">
+            <id property="id" column="permission_id" />
+            <result property="permissionCode" column="permission_code" />
+            <result property="permissionName" column="permission_name" />
+            <result property="module" column="module" />
+            <result property="description" column="permission_description" />
+            <result property="status" column="permission_status" />
+        </collection>
+    </resultMap>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM roles WHERE status = 1 ORDER BY id
+    </select>
+
+    <select id="selectById" resultMap="RoleWithPermissionsMap" parameterType="long">
+        SELECT r.*, p.id as permission_id, p.permission_code, p.permission_name, 
+               p.module, p.description as permission_description, p.status as permission_status
+        FROM roles r
+        LEFT JOIN role_permissions rp ON r.id = rp.role_id
+        LEFT JOIN permissions p ON rp.permission_id = p.id
+        WHERE r.id = #{id} AND r.status = 1
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap" parameterType="string">
+        SELECT * FROM roles WHERE role_code = #{roleCode} AND status = 1
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap" parameterType="long">
+        SELECT r.* FROM roles r
+        INNER JOIN user_roles ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId} AND r.status = 1
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Role" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO roles (role_code, role_name, description, status, created_time, updated_time)
+        VALUES (#{roleCode}, #{roleName}, #{description}, #{status}, #{createdTime}, #{updatedTime})
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Role">
+        UPDATE roles
+        SET role_code=#{roleCode}, role_name=#{roleName}, description=#{description}, 
+            status=#{status}, updated_time=#{updatedTime}
+        WHERE id=#{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM roles WHERE id=#{id}
+    </delete>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT * FROM roles
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (role_code LIKE CONCAT('%', #{keyword}, '%') OR role_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*) FROM roles
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (role_code LIKE CONCAT('%', #{keyword}, '%') OR role_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+</mapper> 

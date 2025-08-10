@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.QuotationItemMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.QuotationItem">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="quotation_id" property="quotationId" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="BIGINT"/>
+        <result column="quantity" property="quantity" jdbcType="INTEGER"/>
+        <result column="unit_price" property="unitPrice" jdbcType="DECIMAL"/>
+        <result column="total_price" property="totalPrice" jdbcType="DECIMAL"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <association property="product" javaType="com.sd.entity.Product">
+            <id column="p_id" property="id" jdbcType="BIGINT"/>
+            <result column="p_product_code" property="productCode" jdbcType="VARCHAR"/>
+            <result column="p_product_name" property="productName" jdbcType="VARCHAR"/>
+            <result column="p_unit" property="unit" jdbcType="VARCHAR"/>
+            <result column="p_price" property="price" jdbcType="DECIMAL"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        qi.id, qi.quotation_id, qi.product_id, qi.quantity, qi.unit_price, qi.total_price,
+        qi.remarks, qi.created_time
+    </sql>
+
+    <sql id="Product_Column_List">
+        p.id as p_id, p.product_code as p_product_code, p.product_name as p_product_name, 
+        p.unit as p_unit, p.price as p_price
+    </sql>
+
+    <select id="selectByQuotationId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM quotation_items qi
+        LEFT JOIN products p ON qi.product_id = p.id
+        WHERE qi.quotation_id = #{quotationId}
+        ORDER BY qi.created_time
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Product_Column_List"/>
+        FROM quotation_items qi
+        LEFT JOIN products p ON qi.product_id = p.id
+        WHERE qi.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.QuotationItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO quotation_items (
+            quotation_id, product_id, quantity, unit_price, total_price, remarks
+        ) VALUES (
+            #{quotationId}, #{productId}, #{quantity}, #{unitPrice}, #{totalPrice}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.QuotationItem">
+        UPDATE quotation_items
+        SET product_id = #{productId},
+            quantity = #{quantity},
+            unit_price = #{unitPrice},
+            total_price = #{totalPrice},
+            remarks = #{remarks}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM quotation_items WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByQuotationId" parameterType="long">
+        DELETE FROM quotation_items WHERE quotation_id = #{quotationId}
+    </delete>
+
+</mapper> 

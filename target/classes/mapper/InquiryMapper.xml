@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sd.mapper.InquiryMapper">
+
+    <resultMap id="BaseResultMap" type="com.sd.entity.Inquiry">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="inquiry_code" property="inquiryCode" jdbcType="VARCHAR"/>
+        <result column="customer_id" property="customerId" jdbcType="BIGINT"/>
+        <result column="contact_id" property="contactId" jdbcType="BIGINT"/>
+        <result column="inquiry_date" property="inquiryDate" jdbcType="DATE"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <association property="customer" javaType="com.sd.entity.Customer">
+            <id column="c_id" property="id" jdbcType="BIGINT"/>
+            <result column="c_customer_name" property="customerName" jdbcType="VARCHAR"/>
+            <result column="c_company_name" property="companyName" jdbcType="VARCHAR"/>
+        </association>
+        <association property="contact" javaType="com.sd.entity.Contact">
+            <id column="ct_id" property="id" jdbcType="BIGINT"/>
+            <result column="ct_contact_name" property="contactName" jdbcType="VARCHAR"/>
+            <result column="ct_phone" property="phone" jdbcType="VARCHAR"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        i.id, i.inquiry_code, i.customer_id, i.contact_id, i.inquiry_date, 
+        i.status, i.remarks, i.created_time, i.updated_time
+    </sql>
+
+    <sql id="Customer_Column_List">
+        c.id as c_id, c.customer_name as c_customer_name, c.company_name as c_company_name
+    </sql>
+
+    <sql id="Contact_Column_List">
+        ct.id as ct_id, ct.contact_name as ct_contact_name, ct.phone as ct_phone
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM inquiries i
+        LEFT JOIN customers c ON i.customer_id = c.id
+        LEFT JOIN contacts ct ON i.contact_id = ct.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (i.inquiry_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND i.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND i.customer_id = #{customerId}
+            </if>
+        </where>
+        ORDER BY i.created_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        SELECT COUNT(*)
+        FROM inquiries i
+        LEFT JOIN customers c ON i.customer_id = c.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (i.inquiry_code LIKE CONCAT('%', #{keyword}, '%') 
+                OR c.customer_name LIKE CONCAT('%', #{keyword}, '%')
+                OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND i.status = #{status}
+            </if>
+            <if test="customerId != null">
+                AND i.customer_id = #{customerId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>,
+        <include refid="Customer_Column_List"/>,
+        <include refid="Contact_Column_List"/>
+        FROM inquiries i
+        LEFT JOIN customers c ON i.customer_id = c.id
+        LEFT JOIN contacts ct ON i.contact_id = ct.id
+        WHERE i.id = #{id}
+    </select>
+
+    <select id="selectByInquiryCode" parameterType="string" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inquiries i
+        WHERE i.inquiry_code = #{inquiryCode}
+    </select>
+
+    <select id="selectByCustomerId" parameterType="long" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inquiries i
+        WHERE i.customer_id = #{customerId}
+        ORDER BY i.created_time DESC
+    </select>
+
+    <insert id="insert" parameterType="com.sd.entity.Inquiry" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO inquiries (
+            inquiry_code, customer_id, contact_id, inquiry_date, 
+            status, remarks
+        ) VALUES (
+            #{inquiryCode}, #{customerId}, #{contactId}, #{inquiryDate}, 
+            #{status}, #{remarks}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.sd.entity.Inquiry">
+        UPDATE inquiries
+        SET customer_id = #{customerId},
+            contact_id = #{contactId},
+            inquiry_date = #{inquiryDate},
+            status = #{status},
+            remarks = #{remarks},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE inquiries
+        SET status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM inquiries WHERE id = #{id}
+    </delete>
+
+</mapper> 
