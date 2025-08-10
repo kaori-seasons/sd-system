@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mcp-deepwiki-live": {
+      "command": "npx",
+      "args": ["-y", "mcp-deepwiki@latest"]
+    }
+  }
+}
